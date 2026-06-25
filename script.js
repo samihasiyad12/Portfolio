@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Check for saved theme preference, default to dark
     const savedTheme = localStorage.getItem('theme') || 'dark';
-    
+
     if (savedTheme === 'light') {
         body.classList.remove('dark-theme');
         body.classList.add('light-theme');
@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
        ========================================================================== */
     const mobileToggle = document.getElementById('mobile-nav-toggle');
     const navMenu = document.getElementById('nav-menu');
-    
+
     if (mobileToggle && navMenu) {
         const menuIcon = mobileToggle.querySelector('.menu-icon');
         const closeIcon = mobileToggle.querySelector('.close-icon');
@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
         mobileToggle.addEventListener('click', (e) => {
             e.stopPropagation();
             navMenu.classList.toggle('active');
-            
+
             // Toggle icons
             if (menuIcon && closeIcon) {
                 menuIcon.classList.toggle('hidden');
@@ -90,16 +90,16 @@ document.addEventListener('DOMContentLoaded', () => {
        PROJECT CARD TABS
        ========================================================================== */
     const tabButtons = document.querySelectorAll('.tab-btn');
-    
+
     tabButtons.forEach(button => {
         button.addEventListener('click', () => {
             const tabTargetId = button.getAttribute('data-tab');
             const card = button.closest('.project-card');
-            
+
             // Deactivate all tab buttons and content in THIS card
             card.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             card.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-            
+
             // Activate clicked button and target tab content
             button.classList.add('active');
             const targetContent = card.querySelector(`#${tabTargetId}`);
@@ -159,11 +159,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Clear previous feedback classes
             formFeedback.className = 'form-feedback hidden';
-            
+
             const submitBtn = contactForm.querySelector('.btn-submit');
             const btnSpan = submitBtn.querySelector('span');
             const originalBtnText = btnSpan.textContent;
-            
+
             // Get form inputs
             const nameInput = document.getElementById('name').value.trim();
             const emailInput = document.getElementById('email').value.trim();
@@ -177,23 +177,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // Simulate form submission status
+            // Submit form to Formspree using fetch
             submitBtn.disabled = true;
             btnSpan.textContent = 'Sending...';
 
-            setTimeout(() => {
-                // Restore button state
-                submitBtn.disabled = false;
-                btnSpan.textContent = originalBtnText;
+            const formspreeUrl = contactForm.action || 'https://formspree.io/f/mpqgpzrq';
 
-                // Show success feedback
-                formFeedback.textContent = `Thank you, ${nameInput}! Your message has been sent successfully. I will get back to you soon.`;
-                formFeedback.classList.add('success');
-                formFeedback.classList.remove('hidden');
-
-                // Reset form
-                contactForm.reset();
-            }, 1800);
+            fetch(formspreeUrl, {
+                method: 'POST',
+                body: new FormData(contactForm),
+                headers: {
+                    'Accept': 'application/json'
+                }
+            })
+                .then(response => {
+                    if (response.ok) {
+                        formFeedback.textContent = `Thank you, ${nameInput}! Your message has been sent successfully. I will get back to you soon.`;
+                        formFeedback.className = 'form-feedback success';
+                        contactForm.reset();
+                    } else {
+                        return response.json().then(data => {
+                            if (data && data.errors) {
+                                formFeedback.textContent = data.errors.map(error => error.message).join(', ');
+                            } else {
+                                formFeedback.textContent = 'Oops! There was a problem submitting your form. Please try again.';
+                            }
+                            formFeedback.className = 'form-feedback error';
+                        });
+                    }
+                })
+                .catch(error => {
+                    formFeedback.textContent = 'Oops! There was a connection error. Please check your network and try again.';
+                    formFeedback.className = 'form-feedback error';
+                })
+                .finally(() => {
+                    submitBtn.disabled = false;
+                    btnSpan.textContent = originalBtnText;
+                });
         });
     }
 });
